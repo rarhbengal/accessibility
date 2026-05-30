@@ -1,0 +1,1871 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/L.Control.Locate.min.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet-search.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title>: ACCESSIBILITY ESTIMATION :</title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/L.Control.Locate.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-search.js"></script>
+        <script src="data/SUITABLEBANKURA_2.js"></script>
+        <script src="data/BESTSUITABLEBANKURA_3.js"></script>
+        <script src="data/SUITABLEBARDHAMAN_4.js"></script>
+        <script src="data/BESTSUITABLEBARDHAMAN_5.js"></script>
+        <script src="data/SUITABLEBIRBHUM_6.js"></script>
+        <script src="data/BESTSUITABLEBIRBHUM_7.js"></script>
+        <script src="data/SUITABLEJHARGRAM_8.js"></script>
+        <script src="data/BESTSUITABLEJHARGRAM_9.js"></script>
+        <script src="data/SUITABLEPASCHIMMIDNAPORE_10.js"></script>
+        <script src="data/BESTSUITABLEPASCHIMMIDNAPORE_11.js"></script>
+        <script src="data/SUITABLEPURULIA_12.js"></script>
+        <script src="data/BESTSUITABLEPURULIA_13.js"></script>
+        <script src="data/RARHBANGLA_14.js"></script>
+        <script src="data/HOTELS_15.js"></script>
+        <script src="data/TOURISTSPOTS_16.js"></script>
+        <script>
+        var highlightLayer;
+        function highlightFeature(e) {
+            highlightLayer = e.target;
+
+            if (e.target.feature.geometry.type === 'LineString' || e.target.feature.geometry.type === 'MultiLineString') {
+              highlightLayer.setStyle({
+                color: '#ffff00',
+              });
+            } else {
+              highlightLayer.setStyle({
+                fillColor: '#ffff00',
+                fillOpacity: 1
+              });
+            }
+            highlightLayer.openPopup();
+        }
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[21.811262033364823,84.9076370373709],[24.70915296032201,89.26930904688666]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var title = new L.Control({'position':'topleft'});
+        title.onAdd = function (map) {
+            this._div = L.DomUtil.create('div', 'info');
+            this.update();
+            return this._div;
+        };
+        title.update = function () {
+            this._div.innerHTML = '<h2>: ACCESSIBILITY ESTIMATION :</h2>';
+        };
+        title.addTo(map);
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        L.control.locate({locateOptions: {maxZoom: 19}}).addTo(map);
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_SATELLITEVIEW_0');
+        map.getPane('pane_SATELLITEVIEW_0').style.zIndex = 400;
+        var layer_SATELLITEVIEW_0 = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+            pane: 'pane_SATELLITEVIEW_0',
+            opacity: 1.0,
+            attribution: '<a href="https://www.google.at/permissions/geoguidelines/attr-guide.html">Map data ©2015 Google</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_SATELLITEVIEW_0;
+        map.addLayer(layer_SATELLITEVIEW_0);
+        map.createPane('pane_STREETVIEW_1');
+        map.getPane('pane_STREETVIEW_1').style.zIndex = 401;
+        var layer_STREETVIEW_1 = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+            pane: 'pane_STREETVIEW_1',
+            opacity: 1.0,
+            attribution: '<a href="https://www.google.at/permissions/geoguidelines/attr-guide.html">Map data ©2015 Google</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_STREETVIEW_1;
+        map.addLayer(layer_STREETVIEW_1);
+        function pop_SUITABLEBANKURA_2(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">ID :</th>\
+                        <td>' + (feature.properties['fid_1'] !== null ? autolinker.link(String(feature.properties['fid_1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">ABSOLUTE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Absolute_r'] !== null ? autolinker.link(String(feature.properties['Absolute_r']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RELATIVE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Relative_r'] !== null ? autolinker.link(String(feature.properties['Relative_r']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">OVERALL RANK :</th>\
+                        <td>' + (feature.properties['overall_ra'] !== null ? autolinker.link(String(feature.properties['overall_ra']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_SUITABLEBANKURA_2_0(feature) {
+            if (feature.properties['overall_ra'] >= 1.000000 && feature.properties['overall_ra'] <= 5.400000 ) {
+                return {
+                pane: 'pane_SUITABLEBANKURA_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,255,212,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall_ra'] >= 5.400000 && feature.properties['overall_ra'] <= 9.000000 ) {
+                return {
+                pane: 'pane_SUITABLEBANKURA_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,217,142,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall_ra'] >= 9.000000 && feature.properties['overall_ra'] <= 14.200000 ) {
+                return {
+                pane: 'pane_SUITABLEBANKURA_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,153,41,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall_ra'] >= 14.200000 && feature.properties['overall_ra'] <= 18.600000 ) {
+                return {
+                pane: 'pane_SUITABLEBANKURA_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(217,95,14,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall_ra'] >= 18.600000 && feature.properties['overall_ra'] <= 23.000000 ) {
+                return {
+                pane: 'pane_SUITABLEBANKURA_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(153,52,4,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_SUITABLEBANKURA_2');
+        map.getPane('pane_SUITABLEBANKURA_2').style.zIndex = 402;
+        map.getPane('pane_SUITABLEBANKURA_2').style['mix-blend-mode'] = 'normal';
+        var layer_SUITABLEBANKURA_2 = new L.geoJson(json_SUITABLEBANKURA_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_SUITABLEBANKURA_2',
+            layerName: 'layer_SUITABLEBANKURA_2',
+            pane: 'pane_SUITABLEBANKURA_2',
+            onEachFeature: pop_SUITABLEBANKURA_2,
+            style: style_SUITABLEBANKURA_2_0,
+        });
+        bounds_group.addLayer(layer_SUITABLEBANKURA_2);
+        map.addLayer(layer_SUITABLEBANKURA_2);
+        function pop_BESTSUITABLEBANKURA_3(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">REMARKS :</th>\
+                        <td>' + (feature.properties['GRIDCODE'] !== null ? autolinker.link(String(feature.properties['GRIDCODE']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">ID :</th>\
+                        <td>' + (feature.properties['fid_1'] !== null ? autolinker.link(String(feature.properties['fid_1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RELATVE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Relative_r'] !== null ? autolinker.link(String(feature.properties['Relative_r']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">ABSOLUTE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Absolute_r'] !== null ? autolinker.link(String(feature.properties['Absolute_r']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">OVERALL RANK :</th>\
+                        <td>' + (feature.properties['overall_r'] !== null ? autolinker.link(String(feature.properties['overall_r']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_BESTSUITABLEBANKURA_3_0(feature) {
+            switch(String(feature.properties['overall_r'])) {
+                case '1':
+                    return {
+                pane: 'pane_BESTSUITABLEBANKURA_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(229,75,214,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '2':
+                    return {
+                pane: 'pane_BESTSUITABLEBANKURA_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(92,143,219,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '3':
+                    return {
+                pane: 'pane_BESTSUITABLEBANKURA_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(43,47,151,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_BESTSUITABLEBANKURA_3');
+        map.getPane('pane_BESTSUITABLEBANKURA_3').style.zIndex = 403;
+        map.getPane('pane_BESTSUITABLEBANKURA_3').style['mix-blend-mode'] = 'normal';
+        var layer_BESTSUITABLEBANKURA_3 = new L.geoJson(json_BESTSUITABLEBANKURA_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_BESTSUITABLEBANKURA_3',
+            layerName: 'layer_BESTSUITABLEBANKURA_3',
+            pane: 'pane_BESTSUITABLEBANKURA_3',
+            onEachFeature: pop_BESTSUITABLEBANKURA_3,
+            style: style_BESTSUITABLEBANKURA_3_0,
+        });
+        bounds_group.addLayer(layer_BESTSUITABLEBANKURA_3);
+        map.addLayer(layer_BESTSUITABLEBANKURA_3);
+        function pop_SUITABLEBARDHAMAN_4(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">ID :</th>\
+                        <td>' + (feature.properties['fid_1'] !== null ? autolinker.link(String(feature.properties['fid_1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">ABSOLUTE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Absolute_r'] !== null ? autolinker.link(String(feature.properties['Absolute_r']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RELATIVE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Relative'] !== null ? autolinker.link(String(feature.properties['Relative']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">OVERALL RANK :</th>\
+                        <td>' + (feature.properties['overall_r'] !== null ? autolinker.link(String(feature.properties['overall_r']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_SUITABLEBARDHAMAN_4_0(feature) {
+            if (feature.properties['overall_r'] >= 1.000000 && feature.properties['overall_r'] <= 7.000000 ) {
+                return {
+                pane: 'pane_SUITABLEBARDHAMAN_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,255,212,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall_r'] >= 7.000000 && feature.properties['overall_r'] <= 13.000000 ) {
+                return {
+                pane: 'pane_SUITABLEBARDHAMAN_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,217,142,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall_r'] >= 13.000000 && feature.properties['overall_r'] <= 19.000000 ) {
+                return {
+                pane: 'pane_SUITABLEBARDHAMAN_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,153,41,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall_r'] >= 19.000000 && feature.properties['overall_r'] <= 25.000000 ) {
+                return {
+                pane: 'pane_SUITABLEBARDHAMAN_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(217,95,14,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall_r'] >= 25.000000 && feature.properties['overall_r'] <= 25.000000 ) {
+                return {
+                pane: 'pane_SUITABLEBARDHAMAN_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(153,52,4,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_SUITABLEBARDHAMAN_4');
+        map.getPane('pane_SUITABLEBARDHAMAN_4').style.zIndex = 404;
+        map.getPane('pane_SUITABLEBARDHAMAN_4').style['mix-blend-mode'] = 'normal';
+        var layer_SUITABLEBARDHAMAN_4 = new L.geoJson(json_SUITABLEBARDHAMAN_4, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_SUITABLEBARDHAMAN_4',
+            layerName: 'layer_SUITABLEBARDHAMAN_4',
+            pane: 'pane_SUITABLEBARDHAMAN_4',
+            onEachFeature: pop_SUITABLEBARDHAMAN_4,
+            style: style_SUITABLEBARDHAMAN_4_0,
+        });
+        bounds_group.addLayer(layer_SUITABLEBARDHAMAN_4);
+        map.addLayer(layer_SUITABLEBARDHAMAN_4);
+        function pop_BESTSUITABLEBARDHAMAN_5(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">REMARKS :</th>\
+                        <td>' + (feature.properties['GRIDCODE'] !== null ? autolinker.link(String(feature.properties['GRIDCODE']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">ID :</th>\
+                        <td>' + (feature.properties['FID_1'] !== null ? autolinker.link(String(feature.properties['FID_1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RELATIVE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Relative'] !== null ? autolinker.link(String(feature.properties['Relative']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">ABSOLUTE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Absolute'] !== null ? autolinker.link(String(feature.properties['Absolute']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">OVERALL ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['overall_r'] !== null ? autolinker.link(String(feature.properties['overall_r']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_BESTSUITABLEBARDHAMAN_5_0(feature) {
+            switch(String(feature.properties['overall_r'])) {
+                case '1':
+                    return {
+                pane: 'pane_BESTSUITABLEBARDHAMAN_5',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(94,119,227,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '2':
+                    return {
+                pane: 'pane_BESTSUITABLEBARDHAMAN_5',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(48,200,93,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '3':
+                    return {
+                pane: 'pane_BESTSUITABLEBARDHAMAN_5',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(240,93,194,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_BESTSUITABLEBARDHAMAN_5');
+        map.getPane('pane_BESTSUITABLEBARDHAMAN_5').style.zIndex = 405;
+        map.getPane('pane_BESTSUITABLEBARDHAMAN_5').style['mix-blend-mode'] = 'normal';
+        var layer_BESTSUITABLEBARDHAMAN_5 = new L.geoJson(json_BESTSUITABLEBARDHAMAN_5, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_BESTSUITABLEBARDHAMAN_5',
+            layerName: 'layer_BESTSUITABLEBARDHAMAN_5',
+            pane: 'pane_BESTSUITABLEBARDHAMAN_5',
+            onEachFeature: pop_BESTSUITABLEBARDHAMAN_5,
+            style: style_BESTSUITABLEBARDHAMAN_5_0,
+        });
+        bounds_group.addLayer(layer_BESTSUITABLEBARDHAMAN_5);
+        map.addLayer(layer_BESTSUITABLEBARDHAMAN_5);
+        function pop_SUITABLEBIRBHUM_6(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">ID :</th>\
+                        <td>' + (feature.properties['ORIG_FID'] !== null ? autolinker.link(String(feature.properties['ORIG_FID']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">ABSOLUTE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Absolute'] !== null ? autolinker.link(String(feature.properties['Absolute']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RELATIVE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Relative'] !== null ? autolinker.link(String(feature.properties['Relative']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">OVERALL RANK :</th>\
+                        <td>' + (feature.properties['overall'] !== null ? autolinker.link(String(feature.properties['overall']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_SUITABLEBIRBHUM_6_0(feature) {
+            if (feature.properties['overall'] >= 1.000000 && feature.properties['overall'] <= 4.400000 ) {
+                return {
+                pane: 'pane_SUITABLEBIRBHUM_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,255,212,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall'] >= 4.400000 && feature.properties['overall'] <= 7.800000 ) {
+                return {
+                pane: 'pane_SUITABLEBIRBHUM_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,217,142,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall'] >= 7.800000 && feature.properties['overall'] <= 11.200000 ) {
+                return {
+                pane: 'pane_SUITABLEBIRBHUM_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,153,41,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall'] >= 11.200000 && feature.properties['overall'] <= 14.600000 ) {
+                return {
+                pane: 'pane_SUITABLEBIRBHUM_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(217,95,14,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall'] >= 14.600000 && feature.properties['overall'] <= 15.000000 ) {
+                return {
+                pane: 'pane_SUITABLEBIRBHUM_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(153,52,4,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_SUITABLEBIRBHUM_6');
+        map.getPane('pane_SUITABLEBIRBHUM_6').style.zIndex = 406;
+        map.getPane('pane_SUITABLEBIRBHUM_6').style['mix-blend-mode'] = 'normal';
+        var layer_SUITABLEBIRBHUM_6 = new L.geoJson(json_SUITABLEBIRBHUM_6, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_SUITABLEBIRBHUM_6',
+            layerName: 'layer_SUITABLEBIRBHUM_6',
+            pane: 'pane_SUITABLEBIRBHUM_6',
+            onEachFeature: pop_SUITABLEBIRBHUM_6,
+            style: style_SUITABLEBIRBHUM_6_0,
+        });
+        bounds_group.addLayer(layer_SUITABLEBIRBHUM_6);
+        map.addLayer(layer_SUITABLEBIRBHUM_6);
+        function pop_BESTSUITABLEBIRBHUM_7(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">ID :</th>\
+                        <td>' + (feature.properties['GRIDCODE'] !== null ? autolinker.link(String(feature.properties['GRIDCODE']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_BESTSUITABLEBIRBHUM_7_0() {
+            return {
+                pane: 'pane_BESTSUITABLEBIRBHUM_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(31,120,180,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_BESTSUITABLEBIRBHUM_7');
+        map.getPane('pane_BESTSUITABLEBIRBHUM_7').style.zIndex = 407;
+        map.getPane('pane_BESTSUITABLEBIRBHUM_7').style['mix-blend-mode'] = 'normal';
+        var layer_BESTSUITABLEBIRBHUM_7 = new L.geoJson(json_BESTSUITABLEBIRBHUM_7, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_BESTSUITABLEBIRBHUM_7',
+            layerName: 'layer_BESTSUITABLEBIRBHUM_7',
+            pane: 'pane_BESTSUITABLEBIRBHUM_7',
+            onEachFeature: pop_BESTSUITABLEBIRBHUM_7,
+            style: style_BESTSUITABLEBIRBHUM_7_0,
+        });
+        bounds_group.addLayer(layer_BESTSUITABLEBIRBHUM_7);
+        map.addLayer(layer_BESTSUITABLEBIRBHUM_7);
+        function pop_SUITABLEJHARGRAM_8(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">ID :</th>\
+                        <td>' + (feature.properties['Input_FID'] !== null ? autolinker.link(String(feature.properties['Input_FID']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">ABSOLUTE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Absolute'] !== null ? autolinker.link(String(feature.properties['Absolute']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RELATIVE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Relative'] !== null ? autolinker.link(String(feature.properties['Relative']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">OVERALL RANK :</th>\
+                        <td>' + (feature.properties['overall'] !== null ? autolinker.link(String(feature.properties['overall']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_SUITABLEJHARGRAM_8_0(feature) {
+            if (feature.properties['overall'] >= 1.000000 && feature.properties['overall'] <= 3.600000 ) {
+                return {
+                pane: 'pane_SUITABLEJHARGRAM_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,255,212,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall'] >= 3.600000 && feature.properties['overall'] <= 6.200000 ) {
+                return {
+                pane: 'pane_SUITABLEJHARGRAM_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,217,142,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall'] >= 6.200000 && feature.properties['overall'] <= 8.800000 ) {
+                return {
+                pane: 'pane_SUITABLEJHARGRAM_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,153,41,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall'] >= 8.800000 && feature.properties['overall'] <= 10.800000 ) {
+                return {
+                pane: 'pane_SUITABLEJHARGRAM_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(217,95,14,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall'] >= 10.800000 && feature.properties['overall'] <= 13.000000 ) {
+                return {
+                pane: 'pane_SUITABLEJHARGRAM_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(153,52,4,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_SUITABLEJHARGRAM_8');
+        map.getPane('pane_SUITABLEJHARGRAM_8').style.zIndex = 408;
+        map.getPane('pane_SUITABLEJHARGRAM_8').style['mix-blend-mode'] = 'normal';
+        var layer_SUITABLEJHARGRAM_8 = new L.geoJson(json_SUITABLEJHARGRAM_8, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_SUITABLEJHARGRAM_8',
+            layerName: 'layer_SUITABLEJHARGRAM_8',
+            pane: 'pane_SUITABLEJHARGRAM_8',
+            onEachFeature: pop_SUITABLEJHARGRAM_8,
+            style: style_SUITABLEJHARGRAM_8_0,
+        });
+        bounds_group.addLayer(layer_SUITABLEJHARGRAM_8);
+        map.addLayer(layer_SUITABLEJHARGRAM_8);
+        function pop_BESTSUITABLEJHARGRAM_9(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">ID :</th>\
+                        <td>' + (feature.properties['GRIDCODE'] !== null ? autolinker.link(String(feature.properties['GRIDCODE']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_BESTSUITABLEJHARGRAM_9_0() {
+            return {
+                pane: 'pane_BESTSUITABLEJHARGRAM_9',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(31,120,180,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_BESTSUITABLEJHARGRAM_9');
+        map.getPane('pane_BESTSUITABLEJHARGRAM_9').style.zIndex = 409;
+        map.getPane('pane_BESTSUITABLEJHARGRAM_9').style['mix-blend-mode'] = 'normal';
+        var layer_BESTSUITABLEJHARGRAM_9 = new L.geoJson(json_BESTSUITABLEJHARGRAM_9, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_BESTSUITABLEJHARGRAM_9',
+            layerName: 'layer_BESTSUITABLEJHARGRAM_9',
+            pane: 'pane_BESTSUITABLEJHARGRAM_9',
+            onEachFeature: pop_BESTSUITABLEJHARGRAM_9,
+            style: style_BESTSUITABLEJHARGRAM_9_0,
+        });
+        bounds_group.addLayer(layer_BESTSUITABLEJHARGRAM_9);
+        map.addLayer(layer_BESTSUITABLEJHARGRAM_9);
+        function pop_SUITABLEPASCHIMMIDNAPORE_10(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">ID :</th>\
+                        <td>' + (feature.properties['fid_1'] !== null ? autolinker.link(String(feature.properties['fid_1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">ABSOLUTE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Absolute'] !== null ? autolinker.link(String(feature.properties['Absolute']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RELATIVE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Relatiive'] !== null ? autolinker.link(String(feature.properties['Relatiive']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">OVERALL RANK :</th>\
+                        <td>' + (feature.properties['overall_r'] !== null ? autolinker.link(String(feature.properties['overall_r']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_SUITABLEPASCHIMMIDNAPORE_10_0(feature) {
+            if (feature.properties['overall_r'] >= 1.000000 && feature.properties['overall_r'] <= 5.000000 ) {
+                return {
+                pane: 'pane_SUITABLEPASCHIMMIDNAPORE_10',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,255,212,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall_r'] >= 5.000000 && feature.properties['overall_r'] <= 9.400000 ) {
+                return {
+                pane: 'pane_SUITABLEPASCHIMMIDNAPORE_10',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,217,142,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall_r'] >= 9.400000 && feature.properties['overall_r'] <= 13.600000 ) {
+                return {
+                pane: 'pane_SUITABLEPASCHIMMIDNAPORE_10',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,153,41,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall_r'] >= 13.600000 && feature.properties['overall_r'] <= 17.800000 ) {
+                return {
+                pane: 'pane_SUITABLEPASCHIMMIDNAPORE_10',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(217,95,14,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['overall_r'] >= 17.800000 && feature.properties['overall_r'] <= 21.000000 ) {
+                return {
+                pane: 'pane_SUITABLEPASCHIMMIDNAPORE_10',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(153,52,4,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_SUITABLEPASCHIMMIDNAPORE_10');
+        map.getPane('pane_SUITABLEPASCHIMMIDNAPORE_10').style.zIndex = 410;
+        map.getPane('pane_SUITABLEPASCHIMMIDNAPORE_10').style['mix-blend-mode'] = 'normal';
+        var layer_SUITABLEPASCHIMMIDNAPORE_10 = new L.geoJson(json_SUITABLEPASCHIMMIDNAPORE_10, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_SUITABLEPASCHIMMIDNAPORE_10',
+            layerName: 'layer_SUITABLEPASCHIMMIDNAPORE_10',
+            pane: 'pane_SUITABLEPASCHIMMIDNAPORE_10',
+            onEachFeature: pop_SUITABLEPASCHIMMIDNAPORE_10,
+            style: style_SUITABLEPASCHIMMIDNAPORE_10_0,
+        });
+        bounds_group.addLayer(layer_SUITABLEPASCHIMMIDNAPORE_10);
+        map.addLayer(layer_SUITABLEPASCHIMMIDNAPORE_10);
+        function pop_BESTSUITABLEPASCHIMMIDNAPORE_11(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">REMARKS :</th>\
+                        <td>' + (feature.properties['GRIDCODE'] !== null ? autolinker.link(String(feature.properties['GRIDCODE']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">ID :</th>\
+                        <td>' + (feature.properties['fid_1'] !== null ? autolinker.link(String(feature.properties['fid_1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">ABSOLUTE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Absolute'] !== null ? autolinker.link(String(feature.properties['Absolute']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RELATIVE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Relative'] !== null ? autolinker.link(String(feature.properties['Relative']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">OVERALL RANK :</th>\
+                        <td>' + (feature.properties['overall'] !== null ? autolinker.link(String(feature.properties['overall']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_BESTSUITABLEPASCHIMMIDNAPORE_11_0(feature) {
+            switch(String(feature.properties['overall'])) {
+                case '1':
+                    return {
+                pane: 'pane_BESTSUITABLEPASCHIMMIDNAPORE_11',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(237,115,168,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '2':
+                    return {
+                pane: 'pane_BESTSUITABLEPASCHIMMIDNAPORE_11',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(45,110,200,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_BESTSUITABLEPASCHIMMIDNAPORE_11');
+        map.getPane('pane_BESTSUITABLEPASCHIMMIDNAPORE_11').style.zIndex = 411;
+        map.getPane('pane_BESTSUITABLEPASCHIMMIDNAPORE_11').style['mix-blend-mode'] = 'normal';
+        var layer_BESTSUITABLEPASCHIMMIDNAPORE_11 = new L.geoJson(json_BESTSUITABLEPASCHIMMIDNAPORE_11, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_BESTSUITABLEPASCHIMMIDNAPORE_11',
+            layerName: 'layer_BESTSUITABLEPASCHIMMIDNAPORE_11',
+            pane: 'pane_BESTSUITABLEPASCHIMMIDNAPORE_11',
+            onEachFeature: pop_BESTSUITABLEPASCHIMMIDNAPORE_11,
+            style: style_BESTSUITABLEPASCHIMMIDNAPORE_11_0,
+        });
+        bounds_group.addLayer(layer_BESTSUITABLEPASCHIMMIDNAPORE_11);
+        map.addLayer(layer_BESTSUITABLEPASCHIMMIDNAPORE_11);
+        function pop_SUITABLEPURULIA_12(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">ID :</th>\
+                        <td>' + (feature.properties['FID_1'] !== null ? autolinker.link(String(feature.properties['FID_1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">ABSOLUTE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['ABSOLUTE'] !== null ? autolinker.link(String(feature.properties['ABSOLUTE']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RELATIVE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['RELATIVE'] !== null ? autolinker.link(String(feature.properties['RELATIVE']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">OVERALL RANK :</th>\
+                        <td>' + (feature.properties['OVERALL'] !== null ? autolinker.link(String(feature.properties['OVERALL']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_SUITABLEPURULIA_12_0(feature) {
+            if (feature.properties['OVERALL'] >= 1.000000 && feature.properties['OVERALL'] <= 6.400000 ) {
+                return {
+                pane: 'pane_SUITABLEPURULIA_12',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,255,212,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['OVERALL'] >= 6.400000 && feature.properties['OVERALL'] <= 11.800000 ) {
+                return {
+                pane: 'pane_SUITABLEPURULIA_12',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,217,142,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['OVERALL'] >= 11.800000 && feature.properties['OVERALL'] <= 17.200000 ) {
+                return {
+                pane: 'pane_SUITABLEPURULIA_12',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,153,41,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['OVERALL'] >= 17.200000 && feature.properties['OVERALL'] <= 22.000000 ) {
+                return {
+                pane: 'pane_SUITABLEPURULIA_12',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(217,95,14,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['OVERALL'] >= 22.000000 && feature.properties['OVERALL'] <= 28.000000 ) {
+                return {
+                pane: 'pane_SUITABLEPURULIA_12',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(153,52,4,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_SUITABLEPURULIA_12');
+        map.getPane('pane_SUITABLEPURULIA_12').style.zIndex = 412;
+        map.getPane('pane_SUITABLEPURULIA_12').style['mix-blend-mode'] = 'normal';
+        var layer_SUITABLEPURULIA_12 = new L.geoJson(json_SUITABLEPURULIA_12, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_SUITABLEPURULIA_12',
+            layerName: 'layer_SUITABLEPURULIA_12',
+            pane: 'pane_SUITABLEPURULIA_12',
+            onEachFeature: pop_SUITABLEPURULIA_12,
+            style: style_SUITABLEPURULIA_12_0,
+        });
+        bounds_group.addLayer(layer_SUITABLEPURULIA_12);
+        map.addLayer(layer_SUITABLEPURULIA_12);
+        function pop_BESTSUITABLEPURULIA_13(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">REMARKS :</th>\
+                        <td>' + (feature.properties['GRIDCODE'] !== null ? autolinker.link(String(feature.properties['GRIDCODE']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">ID :</th>\
+                        <td>' + (feature.properties['fid_1'] !== null ? autolinker.link(String(feature.properties['fid_1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">ABSOLUTE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Absolute'] !== null ? autolinker.link(String(feature.properties['Absolute']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RELATIVE ACCESSIBILITY RANK :</th>\
+                        <td>' + (feature.properties['Relative'] !== null ? autolinker.link(String(feature.properties['Relative']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">OVERALL RANK :</th>\
+                        <td>' + (feature.properties['overall'] !== null ? autolinker.link(String(feature.properties['overall']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_BESTSUITABLEPURULIA_13_0(feature) {
+            switch(String(feature.properties['overall'])) {
+                case '1.0':
+                    return {
+                pane: 'pane_BESTSUITABLEPURULIA_13',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(56,175,202,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '2.0':
+                    return {
+                pane: 'pane_BESTSUITABLEPURULIA_13',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(103,27,227,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '3.0':
+                    return {
+                pane: 'pane_BESTSUITABLEPURULIA_13',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(166,206,227,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '4.0':
+                    return {
+                pane: 'pane_BESTSUITABLEPURULIA_13',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(25,43,185,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_BESTSUITABLEPURULIA_13');
+        map.getPane('pane_BESTSUITABLEPURULIA_13').style.zIndex = 413;
+        map.getPane('pane_BESTSUITABLEPURULIA_13').style['mix-blend-mode'] = 'normal';
+        var layer_BESTSUITABLEPURULIA_13 = new L.geoJson(json_BESTSUITABLEPURULIA_13, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_BESTSUITABLEPURULIA_13',
+            layerName: 'layer_BESTSUITABLEPURULIA_13',
+            pane: 'pane_BESTSUITABLEPURULIA_13',
+            onEachFeature: pop_BESTSUITABLEPURULIA_13,
+            style: style_BESTSUITABLEPURULIA_13_0,
+        });
+        bounds_group.addLayer(layer_BESTSUITABLEPURULIA_13);
+        map.addLayer(layer_BESTSUITABLEPURULIA_13);
+        function pop_RARHBANGLA_14(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">DISTRICT :</th>\
+                        <td>' + (feature.properties['DIST_NAME'] !== null ? autolinker.link(String(feature.properties['DIST_NAME']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RARHBANGLA_14_0() {
+            return {
+                pane: 'pane_RARHBANGLA_14',
+                opacity: 1,
+                color: 'rgba(229,12,54,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(190,178,151,0.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RARHBANGLA_14');
+        map.getPane('pane_RARHBANGLA_14').style.zIndex = 414;
+        map.getPane('pane_RARHBANGLA_14').style['mix-blend-mode'] = 'normal';
+        var layer_RARHBANGLA_14 = new L.geoJson(json_RARHBANGLA_14, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RARHBANGLA_14',
+            layerName: 'layer_RARHBANGLA_14',
+            pane: 'pane_RARHBANGLA_14',
+            onEachFeature: pop_RARHBANGLA_14,
+            style: style_RARHBANGLA_14_0,
+        });
+        bounds_group.addLayer(layer_RARHBANGLA_14);
+        map.addLayer(layer_RARHBANGLA_14);
+        function pop_HOTELS_15(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">NAME :</th>\
+                        <td>' + (feature.properties['Name'] !== null ? autolinker.link(String(feature.properties['Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">DISTRICT :</th>\
+                        <td>' + (feature.properties['DISTRICT'] !== null ? autolinker.link(String(feature.properties['DISTRICT']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_HOTELS_15_0() {
+            return {
+                pane: 'pane_HOTELS_15',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(166,206,227,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_HOTELS_15');
+        map.getPane('pane_HOTELS_15').style.zIndex = 415;
+        map.getPane('pane_HOTELS_15').style['mix-blend-mode'] = 'normal';
+        var layer_HOTELS_15 = new L.geoJson(json_HOTELS_15, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_HOTELS_15',
+            layerName: 'layer_HOTELS_15',
+            pane: 'pane_HOTELS_15',
+            onEachFeature: pop_HOTELS_15,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_HOTELS_15_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_HOTELS_15);
+        map.addLayer(layer_HOTELS_15);
+        function pop_TOURISTSPOTS_16(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">NAME :</th>\
+                        <td>' + (feature.properties['Name'] !== null ? autolinker.link(String(feature.properties['Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">DISTRICT :</th>\
+                        <td>' + (feature.properties['DISTRICT'] !== null ? autolinker.link(String(feature.properties['DISTRICT']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">VIEW :</th>\
+                        <td>' + (feature.properties['VIEW'] !== null ? '<img src="images/' + String(feature.properties['VIEW']).replace(/[\\/:]/g, '_').trim().replace(/'/g, '\'').replace(/"/g, '&quot;') + '">' : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_TOURISTSPOTS_16_0() {
+            return {
+                pane: 'pane_TOURISTSPOTS_16',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(51,160,44,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_TOURISTSPOTS_16');
+        map.getPane('pane_TOURISTSPOTS_16').style.zIndex = 416;
+        map.getPane('pane_TOURISTSPOTS_16').style['mix-blend-mode'] = 'normal';
+        var layer_TOURISTSPOTS_16 = new L.geoJson(json_TOURISTSPOTS_16, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_TOURISTSPOTS_16',
+            layerName: 'layer_TOURISTSPOTS_16',
+            pane: 'pane_TOURISTSPOTS_16',
+            onEachFeature: pop_TOURISTSPOTS_16,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_TOURISTSPOTS_16_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_TOURISTSPOTS_16);
+        map.addLayer(layer_TOURISTSPOTS_16);
+        const url = {"Nominatim OSM": "https://nominatim.openstreetmap.org/search?format=geojson&addressdetails=1&",
+        "France BAN": "https://api-adresse.data.gouv.fr/search/?"}
+        var photonControl = L.control.photon({
+            url: url["Nominatim OSM"],
+            feedbackLabel: '',
+            position: 'topleft',
+            includePosition: true,
+            initial: true,
+            // resultsHandler: myHandler,
+        }).addTo(map);
+        photonControl._container.childNodes[0].style.borderRadius="10px"
+        // Create a variable to store the geoJSON data
+        var x = null;
+        // Create a variable to store the marker
+        var marker = null;
+        // Add an event listener to the Photon control to create a marker from the returned geoJSON data
+        var z = null;
+        photonControl.on('selected', function(e) {
+            console.log(photonControl.search.resultsContainer);
+            if (x != null) {
+                map.removeLayer(obj3.marker);
+                map.removeLayer(x);
+            }
+            obj2.gcd = e.choice;
+            x = L.geoJSON(obj2.gcd).addTo(map);
+            var label = typeof obj2.gcd.properties.label === 'undefined' ? obj2.gcd.properties.display_name : obj2.gcd.properties.label;
+            obj3.marker = L.marker(x.getLayers()[0].getLatLng()).bindPopup(label).addTo(map);
+            map.setView(x.getLayers()[0].getLatLng(), 17);
+            z = typeof e.choice.properties.label === 'undefined'? e.choice.properties.display_name : e.choice.properties.label;
+            console.log(e);
+            e.target.input.value = z;
+        });
+        var search = document.getElementsByClassName("leaflet-photon leaflet-control")[0];
+        search.classList.add("leaflet-control-search")
+        search.style.display = "flex";
+        search.style.backgroundColor="rgba(255,255,255,0.5)" 
+
+        // Create the new button element
+        var button = document.createElement("div");
+        button.id = "gcd-button-control";
+        button.className = "gcd-gl-btn fa fa-search search-button";
+
+        // Insert the button at the beginning of the search control
+        search.insertBefore(button, search.firstChild);
+        last = search.lastChild;
+        last.style.display = "none";
+        button.addEventListener("click", function (e) {
+            if (last.style.display === "none") {
+                last.style.display = "block";
+            } else {
+                last.style.display = "none";
+            }
+        });
+        var overlaysTree = [
+            {label: '<img src="legend/TOURISTSPOTS_16.png" /> TOURIST SPOTS', layer: layer_TOURISTSPOTS_16},
+            {label: '<img src="legend/HOTELS_15.png" /> HOTELS', layer: layer_HOTELS_15},
+            {label: '<img src="legend/RARHBANGLA_14.png" /> RARH BANGLA', layer: layer_RARHBANGLA_14},
+            {label: 'BEST SUITABLE PURULIA<br /><table><tr><td style="text-align: center;"><img src="legend/BESTSUITABLEPURULIA_13_10.png" /></td><td>1</td></tr><tr><td style="text-align: center;"><img src="legend/BESTSUITABLEPURULIA_13_21.png" /></td><td>2</td></tr><tr><td style="text-align: center;"><img src="legend/BESTSUITABLEPURULIA_13_32.png" /></td><td>3</td></tr><tr><td style="text-align: center;"><img src="legend/BESTSUITABLEPURULIA_13_43.png" /></td><td>4</td></tr></table>', layer: layer_BESTSUITABLEPURULIA_13},
+            {label: 'SUITABLE PURULIA<br /><table><tr><td style="text-align: center;"><img src="legend/SUITABLEPURULIA_12_160.png" /></td><td>1 - 6</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEPURULIA_12_6121.png" /></td><td>6 - 12</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEPURULIA_12_12172.png" /></td><td>12 - 17</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEPURULIA_12_17223.png" /></td><td>17 - 22</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEPURULIA_12_22284.png" /></td><td>22 - 28</td></tr></table>', layer: layer_SUITABLEPURULIA_12},
+            {label: 'BEST SUITABLE PASCHIM MIDNAPORE<br /><table><tr><td style="text-align: center;"><img src="legend/BESTSUITABLEPASCHIMMIDNAPORE_11_10.png" /></td><td>1</td></tr><tr><td style="text-align: center;"><img src="legend/BESTSUITABLEPASCHIMMIDNAPORE_11_21.png" /></td><td>2</td></tr></table>', layer: layer_BESTSUITABLEPASCHIMMIDNAPORE_11},
+            {label: 'SUITABLE PASCHIM MIDNAPORE<br /><table><tr><td style="text-align: center;"><img src="legend/SUITABLEPASCHIMMIDNAPORE_10_150.png" /></td><td>1 - 5</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEPASCHIMMIDNAPORE_10_591.png" /></td><td>5 - 9</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEPASCHIMMIDNAPORE_10_9142.png" /></td><td>9 - 14</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEPASCHIMMIDNAPORE_10_14183.png" /></td><td>14 - 18</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEPASCHIMMIDNAPORE_10_18214.png" /></td><td>18 - 21</td></tr></table>', layer: layer_SUITABLEPASCHIMMIDNAPORE_10},
+            {label: '<img src="legend/BESTSUITABLEJHARGRAM_9.png" /> BEST SUITABLE JHARGRAM', layer: layer_BESTSUITABLEJHARGRAM_9},
+            {label: 'SUITABLE JHARGRAM<br /><table><tr><td style="text-align: center;"><img src="legend/SUITABLEJHARGRAM_8_140.png" /></td><td>1 - 4</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEJHARGRAM_8_461.png" /></td><td>4 - 6</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEJHARGRAM_8_692.png" /></td><td>6 - 9</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEJHARGRAM_8_9113.png" /></td><td>9 - 11</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEJHARGRAM_8_11134.png" /></td><td>11 - 13</td></tr></table>', layer: layer_SUITABLEJHARGRAM_8},
+            {label: '<img src="legend/BESTSUITABLEBIRBHUM_7.png" /> BEST SUITABLE BIRBHUM', layer: layer_BESTSUITABLEBIRBHUM_7},
+            {label: 'SUITABLE BIRBHUM<br /><table><tr><td style="text-align: center;"><img src="legend/SUITABLEBIRBHUM_6_140.png" /></td><td>1 - 4</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEBIRBHUM_6_481.png" /></td><td>4 - 8</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEBIRBHUM_6_8112.png" /></td><td>8 - 11</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEBIRBHUM_6_11153.png" /></td><td>11 - 15</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEBIRBHUM_6_15154.png" /></td><td>15 - 15</td></tr></table>', layer: layer_SUITABLEBIRBHUM_6},
+            {label: 'BEST SUITABLE BARDHAMAN<br /><table><tr><td style="text-align: center;"><img src="legend/BESTSUITABLEBARDHAMAN_5_10.png" /></td><td>1</td></tr><tr><td style="text-align: center;"><img src="legend/BESTSUITABLEBARDHAMAN_5_21.png" /></td><td>2</td></tr><tr><td style="text-align: center;"><img src="legend/BESTSUITABLEBARDHAMAN_5_32.png" /></td><td>3</td></tr></table>', layer: layer_BESTSUITABLEBARDHAMAN_5},
+            {label: 'SUITABLE BARDHAMAN<br /><table><tr><td style="text-align: center;"><img src="legend/SUITABLEBARDHAMAN_4_170.png" /></td><td>1 - 7</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEBARDHAMAN_4_7131.png" /></td><td>7 - 13</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEBARDHAMAN_4_13192.png" /></td><td>13 - 19</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEBARDHAMAN_4_19253.png" /></td><td>19 - 25</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEBARDHAMAN_4_25254.png" /></td><td>25 - 25</td></tr></table>', layer: layer_SUITABLEBARDHAMAN_4},
+            {label: 'BEST SUITABLE BANKURA<br /><table><tr><td style="text-align: center;"><img src="legend/BESTSUITABLEBANKURA_3_10.png" /></td><td>1</td></tr><tr><td style="text-align: center;"><img src="legend/BESTSUITABLEBANKURA_3_21.png" /></td><td>2</td></tr><tr><td style="text-align: center;"><img src="legend/BESTSUITABLEBANKURA_3_32.png" /></td><td>3</td></tr></table>', layer: layer_BESTSUITABLEBANKURA_3},
+            {label: 'SUITABLE BANKURA<br /><table><tr><td style="text-align: center;"><img src="legend/SUITABLEBANKURA_2_150.png" /></td><td>1 - 5</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEBANKURA_2_591.png" /></td><td>5 - 9</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEBANKURA_2_9142.png" /></td><td>9 - 14</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEBANKURA_2_14193.png" /></td><td>14 - 19</td></tr><tr><td style="text-align: center;"><img src="legend/SUITABLEBANKURA_2_19234.png" /></td><td>19 - 23</td></tr></table>', layer: layer_SUITABLEBANKURA_2},
+            {label: "STREET VIEW", layer: layer_STREETVIEW_1},
+            {label: "SATELLITE VIEW", layer: layer_SATELLITEVIEW_0},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: true,
+        });
+        lay.addTo(map);
+        setBounds();
+        var i = 0;
+        layer_RARHBANGLA_14.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['DIST_NAME'] !== null?String('<div style="color: #e50c36; font-size: 5pt; font-family: \'Arial\', sans-serif;">' + layer.feature.properties['DIST_NAME']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_RARHBANGLA_14'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+        map.addControl(new L.Control.Search({
+            layer: layer_RARHBANGLA_14,
+            initial: false,
+            hideMarkerOnCollapse: true,
+            propertyName: 'DIST_NAME'}));
+        if (typeof url === 'undefined') {
+            document.getElementsByClassName('search-button')[0].className += ' fa fa-binoculars';
+        } else {
+            document.getElementsByClassName('search-button')[1].className += ' fa fa-binoculars';
+        }
+        resetLabels([layer_RARHBANGLA_14]);
+        map.on("zoomend", function(){
+            resetLabels([layer_RARHBANGLA_14]);
+        });
+        map.on("layeradd", function(){
+            resetLabels([layer_RARHBANGLA_14]);
+        });
+        map.on("layerremove", function(){
+            resetLabels([layer_RARHBANGLA_14]);
+        });
+        </script>        
+    </body>
+</html>
